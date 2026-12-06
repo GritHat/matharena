@@ -549,14 +549,28 @@ def remove_outer_brackets(s):
     return s
 
 
+def _opens_second_group(s: str, openers: str, closers: str) -> bool:
+    """Returns whether a new delimited group opens after the first one in s is closed, as in "(1,2),(3,4)"."""
+    depth, first_closed = 0, False
+    for char in s:
+        if char in openers:
+            if first_closed and depth == 0:
+                return True
+            depth += 1
+        elif char in closers:
+            depth -= 1
+            first_closed = first_closed or depth == 0
+    return False
+
+
 def parse_typed_delimited_answer(s: str, primitive_type: type = None):
     s = remove_invalid_characters(re.sub(r"\\(?:left|right|Bigl|Bigr|bigl|bigr)", "", s))
     if "=" in s:
         s = s.split("=")[-1]
     s = strip(s)
-    if s.startswith(r"\{") and s.endswith(r"\}"):
+    if s.startswith(r"\{") and s.endswith(r"\}") and not _opens_second_group(s, "{", "}"):
         kind, inner, brackets, unordered, accepts_bare_list = "set", s[2:-2], ("{", "}"), True, True
-    elif len(s) >= 2 and s[0] in "([" and s[-1] in ")]":
+    elif len(s) >= 2 and s[0] in "([" and s[-1] in ")]" and not _opens_second_group(s, "([", ")]"):
         parts = split_top_level(s[1:-1], ",")
         if len(parts) < 2:
             return None

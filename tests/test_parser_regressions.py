@@ -68,6 +68,30 @@ def test_interval_answer_preserves_endpoint_openness():
     assert not check_answers(half_open, closed)
 
 
+@pytest.mark.parametrize(
+    ("boxed_answer", "expected_correct"),
+    [
+        ("(7,3,1),(7,4,2)", True),
+        ("(7,4,2), (7,3,1)", True),
+        ("(7,3,1),(7,4,3)", False),
+        ("(3,7,1),(7,4,2)", False),
+    ],
+)
+def test_bare_list_of_tuples_is_graded_against_set_of_tuples(boxed_answer, expected_correct):
+    answer, _ = extract_answer(r"\boxed{" + boxed_answer + "}", list_answer=True)
+    gold, _ = parse_answer(r"\{(7,3,1),(7,4,2)\}", list_answer=True)
+    assert check_answers(answer, gold) is expected_correct
+
+
+@pytest.mark.parametrize("answer", ["(1,2)+(3,4)", "(1,2)-(3,4)"])
+def test_second_delimited_group_is_not_read_as_part_of_the_first(answer):
+    assert not check_answers(parse_answer(answer)[0], parse_answer("(1,2)")[0])
+
+
+def test_text_after_closing_delimiter_does_not_prevent_typed_parsing():
+    assert_equivalent(r"\(\displaystyle (p,c)=\left(5,\frac{1}{531372441600}\right).\)", r"(5,\frac{1}{531372441600})")
+
+
 def test_asymptotic_prefix_and_little_o_are_removed():
     assert_equivalent(
         r"N(X)=\frac{27}{\pi^{2}}X^{2}+o(X^{2})\quad (X\to\infty)",
